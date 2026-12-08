@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "settings": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "default": true,
+      "title": "기어 음성 안내",
+      "description": "기어를 P, R, N, D로 바꾸면 설정한 음성팩으로 알려줍니다. 차량 볼륨은 바꾸지 않습니다."
+    }
+  ]
+}

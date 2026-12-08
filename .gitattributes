@@ -1,0 +1,6 @@
+*.sh text eol=lf
+NEMESIS.data text eol=lf
+*.json text eol=lf
+*.pcm binary
+*.wav binary
+*.png binary
