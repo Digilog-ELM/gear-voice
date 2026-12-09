@@ -1,5 +1,6 @@
 package com.mq4.gearvoice;
 
+import android.app.Notification;
 import android.app.Service;
 import android.content.Intent;
 import android.media.AudioFormat;
@@ -21,15 +22,18 @@ import java.util.Map;
 
 /**
  * Plays normalized prerecorded PCM voice clips (assets/voice/pack{1,2,3}/{p,r,n,d}.pcm, 22,050 Hz mono s16le)
- * over the Micom mix channel.
+ * over the Micom mix channel (v0.3.0):
+ *  - Runs as a foreground service so KitKat LMK does not silently kill it in the background.
  *  - Receives live STATE and SAY lines from the root daemon over abstract socket @mq4-gear-voice.
  *  - Never touches any Android or head-unit volume; app slider only attenuates gain in [0.0f, 1.0f].
- *  - Opens MicomMix per announcement/preview and closes it 700 ms after clip playback finishes.
+ *  - Opens MicomMix per announcement/preview (with 80 ms settle + 1 retry on busy bus) and closes 700 ms after end.
  */
 public final class VoiceService extends Service {
     static final int RATE = 22050;
+    private static final int NOTIF_ID = 4201;
     private static final String TAG = "GearVoice";
     private static final String SOCKET_NAME = "mq4-gear-voice";
+    private static final long MIX_SETTLE_MS = 80L;
     private static final long CLOSE_AFTER_MS = 700L;
 
     public interface StateListener {
@@ -48,6 +52,7 @@ public final class VoiceService extends Service {
     private VoicePrefs prefs;
     private MicomMix mix;
     private AudioTrack track;
+    private Runnable pendingStart;
     private volatile boolean alive = true;
 
     private volatile boolean daemonConnected = false;
@@ -60,6 +65,7 @@ public final class VoiceService extends Service {
     private final Runnable closeMix = new Runnable() {
         @Override
         public void run() {
+            cancelPendingStart();
             stopTrack();
             mix.close();
         }
@@ -70,6 +76,16 @@ public final class VoiceService extends Service {
         super.onCreate();
         prefs = new VoicePrefs(this);
         mix = new MicomMix(this);
+        try {
+            Notification n = new Notification.Builder(this)
+                    .setContentTitle("기어 음성 안내")
+                    .setContentText("기어 변경 감지 대기 중")
+                    .setSmallIcon(R.drawable.ic_gear_voice)
+                    .build();
+            startForeground(NOTIF_ID, n);
+        } catch (Throwable t) {
+            Log.w(TAG, "startForeground failed", t);
+        }
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -196,7 +212,6 @@ public final class VoiceService extends Service {
     }
 
     private void parseState(String payload) {
-        // Format: <raw>|<confirmed>|<source>
         String[] parts = payload.split("\\|", 3);
         if (parts.length >= 1 && parts[0].length() > 0) rawGear = parts[0].charAt(0);
         if (parts.length >= 2 && parts[1].length() > 0) confirmedGear = parts[1].charAt(0);
@@ -217,37 +232,68 @@ public final class VoiceService extends Service {
     }
 
     /** Main thread only. Interrupts any clip currently playing. */
-    private void playClip(int pack, char gear) {
-        byte[] pcm = loadClip(pack, gear);
+    private void playClip(final int pack, final char gear) {
+        final byte[] pcm = loadClip(pack, gear);
         if (pcm == null || pcm.length < 2) return;
         main.removeCallbacks(closeMix);
+        cancelPendingStart();
         stopTrack();
+
+        boolean newlyOpened = false;
         if (!mix.isOpen()) {
+            newlyOpened = true;
             String err = mix.open();
+            if (err.length() > 0) {
+                Log.w(TAG, "mix first open failed: " + err + " (retrying once)");
+                mix.close();
+                err = mix.open();
+            }
             lastMixStatus = err;
             if (err.length() > 0) {
                 Log.w(TAG, "mix: " + err + " (playing anyway)");
             }
         }
-        float gain = VoicePrefs.attenuationGain(prefs.getVolumePercent());
-        try {
-            AudioTrack t = new AudioTrack(
-                    MicomMix.STREAM,
-                    RATE,
-                    AudioFormat.CHANNEL_OUT_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                    pcm.length,
-                    AudioTrack.MODE_STATIC);
-            t.setStereoVolume(gain, gain);
-            t.write(pcm, 0, pcm.length);
-            t.play();
-            track = t;
-            Log.i(TAG, "play pack" + pack + "/" + gear + ".pcm vol=" + prefs.getVolumePercent() + "%");
-        } catch (Throwable e) {
-            Log.e(TAG, "play pack" + pack + "/" + gear, e);
+
+        final long delayMs = newlyOpened ? MIX_SETTLE_MS : 0L;
+        final Runnable startTask = new Runnable() {
+            @Override
+            public void run() {
+                pendingStart = null;
+                float gain = VoicePrefs.attenuationGain(prefs.getVolumePercent());
+                try {
+                    AudioTrack t = new AudioTrack(
+                            MicomMix.STREAM,
+                            RATE,
+                            AudioFormat.CHANNEL_OUT_MONO,
+                            AudioFormat.ENCODING_PCM_16BIT,
+                            pcm.length,
+                            AudioTrack.MODE_STATIC);
+                    t.setStereoVolume(gain, gain);
+                    t.write(pcm, 0, pcm.length);
+                    t.play();
+                    track = t;
+                    Log.i(TAG, "play pack" + pack + "/" + gear + ".pcm vol=" + prefs.getVolumePercent() + "%");
+                } catch (Throwable e) {
+                    Log.e(TAG, "play pack" + pack + "/" + gear, e);
+                }
+                long ms = (pcm.length / 2L) * 1000L / RATE;
+                main.postDelayed(closeMix, ms + CLOSE_AFTER_MS);
+            }
+        };
+
+        if (delayMs > 0L) {
+            pendingStart = startTask;
+            main.postDelayed(startTask, delayMs);
+        } else {
+            startTask.run();
         }
-        long ms = (pcm.length / 2L) * 1000L / RATE;
-        main.postDelayed(closeMix, ms + CLOSE_AFTER_MS);
+    }
+
+    private void cancelPendingStart() {
+        if (pendingStart != null) {
+            main.removeCallbacks(pendingStart);
+            pendingStart = null;
+        }
     }
 
     private void stopTrack() {

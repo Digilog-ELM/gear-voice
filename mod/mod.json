@@ -1,7 +1,7 @@
 {
   "id": "gear-voice",
   "name": "GearVoice (기어 음성 안내)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "hmgapi": ">=1.0.2",
   "authors": ["Digilog-ELM"],
   "license": "MIT",

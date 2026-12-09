@@ -6,7 +6,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $Root = Split-Path -Parent $PSScriptRoot
-$Version = "0.2.0"
+$Version = "0.3.0"
 $ModId = "gear-voice"
 $ModDisplayName = "GearVoice"
 

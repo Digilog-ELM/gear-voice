@@ -21,8 +21,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Root Dalvik service started by hmgapid for mq4-gear-voice (v0.2.0).
- *  - Polls vehicle gear services in its own root process (never touches UI thread).
+ * Root Dalvik service started by hmgapid for gear-voice (v0.3.0).
+ *  - Universal Gen5W gear sensing: combines ISystemService P, real physical R (ReverseLogTail / ISystemService),
+ *    com.hkmc.vr.isGearNState, and HSCAN fallback (immune to Rear View Keep-On sticking PGS reverse=1).
  *  - Pushes live STATE and SAY commands to VoiceService over abstract socket @mq4-gear-voice.
  *  - Properly closes accepted LocalSocket FDs on KitKat to avoid EMFILE leaks.
  *  - Never touches any Android or head-unit volume.
@@ -31,7 +32,7 @@ public final class GearVoiceDaemon {
     static final String SOCKET_NAME = "mq4-gear-voice";
     static final String APP_SERVICE = "com.mq4.gearvoice/.VoiceService";
     private static final long POLL_MS = 200L;
-    private static final long SLEEP_GAP_MS = 30000L; // longer gap means head unit slept
+    private static final long SLEEP_GAP_MS = 30000L;
     private static final String LOG = "/data/local/tmp/gear-voice.log";
     private static final String LOG_OLD = "/data/local/tmp/gear-voice.log.1";
     private static final String SETTINGS = "/data/hmgapi/settings/gear-voice.json";
@@ -50,6 +51,7 @@ public final class GearVoiceDaemon {
     private final File modDir;
     private final GearReader reader = new GearReader();
     private final GearAnnouncer announcer = new GearAnnouncer();
+    private final ReverseLogTail reverseTail;
     private final List<Client> clients = new ArrayList<Client>();
     private final Map<String, Integer> loggedRaw = new HashMap<String, Integer>();
     private volatile String lastStateLine = "STATE ?|?|init\n";
@@ -61,18 +63,26 @@ public final class GearVoiceDaemon {
 
     private GearVoiceDaemon(File modDir) {
         this.modDir = modDir;
+        this.reverseTail = new ReverseLogTail(new ReverseLogTail.Listener() {
+            @Override
+            public void onReverseEvent(boolean reverse) {
+                log("real_rev " + (reverse ? "1" : "0"));
+            }
+        });
     }
 
     private void run() {
-        log("started v0.2.0 (fd=" + openFdCount() + ")");
+        log("started v0.3.0 (fd=" + openFdCount() + ")");
         waitForBoot();
         startServer();
+        reverseTail.start();
         for (String line : reader.discover()) log(line);
         updateState('?', '?');
         startApp(null);
 
         char lastGear = 0;
         char lastConfirmed = 0;
+        String lastSource = reader.sourceSummary();
         boolean wasPowerOff = false;
         long lastLoop = SystemClock.elapsedRealtime();
 
@@ -108,7 +118,7 @@ public final class GearVoiceDaemon {
 
                 char gear = 0;
                 try {
-                    gear = reader.read();
+                    gear = reader.read(reverseTail.currentReverseInt());
                 } catch (Throwable t) {
                     log("read failed: " + t);
                 }
@@ -116,13 +126,15 @@ public final class GearVoiceDaemon {
 
                 char say = announcer.feed(gear, now);
                 char confirmed = announcer.confirmedGear();
+                String curSource = reader.sourceSummary();
 
-                if (gear != lastGear || confirmed != lastConfirmed) {
+                if (gear != lastGear || confirmed != lastConfirmed || !curSource.equals(lastSource)) {
                     if (gear != lastGear) {
                         log("gear " + (gear == 0 ? "?" : String.valueOf(gear)));
                     }
                     lastGear = gear;
                     lastConfirmed = confirmed;
+                    lastSource = curSource;
                     updateState(gear == 0 ? '?' : gear, confirmed == 0 ? '?' : confirmed);
                 }
 
@@ -197,7 +209,6 @@ public final class GearVoiceDaemon {
                                 out.write(lastStateLine.getBytes("UTF-8"));
                                 out.flush();
                                 synchronized (clients) {
-                                    // Keep at most 4 recent clients; drop stale ones cleanly
                                     while (clients.size() >= 4) {
                                         Client old = clients.remove(0);
                                         closeAccepted(old.sock);
@@ -224,10 +235,6 @@ public final class GearVoiceDaemon {
         t.start();
     }
 
-    /**
-     * KitKat bug fix: LocalSocket.close() on sockets returned by LocalServerSocket.accept()
-     * does not close the underlying fd (mFdCreatedInternally=false), leaking fds until EMFILE.
-     */
     static void closeAccepted(LocalSocket sock) {
         if (sock == null) return;
         FileDescriptor fd = null;

@@ -162,7 +162,7 @@ public final class MainActivity extends Activity implements VoiceService.StateLi
         titleRow.addView(tvTitle);
 
         TextView tvVer = new TextView(this);
-        tvVer.setText("v0.2.0");
+        tvVer.setText("v0.3.0");
         tvVer.setTextColor(ACCENT);
         tvVer.setTextSize(12f);
         tvVer.setTypeface(Typeface.DEFAULT_BOLD);

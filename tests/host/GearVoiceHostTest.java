@@ -2,7 +2,7 @@ package com.mq4.gearvoice.svc;
 
 import com.mq4.gearvoice.VoicePrefs;
 
-/** Host JVM checks for gear announce rules, gear decoding, and attenuation-only prefs math. */
+/** Host JVM checks for gear announce rules, universal Gen5W decoding, Rear View Keep-On fix, and volume safety. */
 public final class GearVoiceHostTest {
     private static int passed;
 
@@ -17,6 +17,9 @@ public final class GearVoiceHostTest {
         nFromNState();
         positionNeedsLearnedCodes();
         hscanFallbackDecodesCanCodes();
+        palisadeRearViewKeepOnFullCycle();
+        pgsFallbackSuppressedWhenNSeen();
+        reverseLogTailParsing();
         attenuationNeverAmplifies();
         packAndGearValidation();
         System.out.println("GearVoiceHostTest: " + passed + " passed");
@@ -25,7 +28,7 @@ public final class GearVoiceHostTest {
     static void bootGearIsNotSpoken() {
         GearAnnouncer a = new GearAnnouncer();
         eq(0, a.feed('P', 0));
-        eq(0, a.feed('P', 700)); // baseline
+        eq(0, a.feed('P', 700));
         eq('P', a.confirmedGear());
         eq(0, a.feed('P', 5000));
     }
@@ -45,18 +48,17 @@ public final class GearVoiceHostTest {
         GearAnnouncer a = base('P');
         eq(0, a.feed('D', 1000));
         eq('D', a.feed('D', 1600));
-        // Now shift back to P via N and R
         eq(0, a.feed('N', 3000));
         eq(0, a.feed('R', 3150));
         eq(0, a.feed('P', 3300));
         eq(0, a.feed('P', 3800));
-        eq('P', a.feed('P', 3900)); // speaks P once
-        eq(0, a.feed('P', 5000));   // does not repeat
+        eq('P', a.feed('P', 3900));
+        eq(0, a.feed('P', 5000));
     }
 
     static void sameGearFlickerNotRepeated() {
         GearAnnouncer a = base('D');
-        eq(0, a.feed('N', 1000)); // brief N, back to D before 600 ms
+        eq(0, a.feed('N', 1000));
         eq(0, a.feed('D', 1300));
         eq(0, a.feed('D', 2500));
     }
@@ -81,7 +83,7 @@ public final class GearVoiceHostTest {
     static void pAndRWin() {
         GearReader r = new GearReader();
         eq('P', r.decide(1, 1, 1, 9));
-        eq('R', r.decide(0, 1, 1, 9));
+        eq('R', r.decide(0, 1, 0, 9));
         eq(0, r.decide(null, 0, 0, null));
     }
 
@@ -93,10 +95,11 @@ public final class GearVoiceHostTest {
 
     static void positionNeedsLearnedCodes() {
         GearReader r = new GearReader();
-        eq(0, r.decide(0, 0, null, 5)); // non-HSCAN needs learned P/R codes first
+        eq(0, r.decide(0, 0, null, 5));
         eq('P', r.decide(1, 0, null, 0));
         eq('R', r.decide(0, 1, null, 7));
         eq('D', r.decide(0, 0, null, 5));
+        eq('D', r.decide(0, 0, null, 8)); // sport/manual mode treated as D
         eq('N', r.decide(0, 0, null, 6));
 
         GearReader q = new GearReader();
@@ -104,6 +107,12 @@ public final class GearVoiceHostTest {
         q.decide(0, 1, null, 2);
         eq('N', q.decide(0, 0, null, 3));
         eq('D', q.decide(0, 0, null, 4));
+
+        GearReader s = new GearReader();
+        s.decide(1, 0, null, 0);
+        s.decide(0, 1, null, 1);
+        eq('N', s.decide(0, 0, null, 2));
+        eq('D', s.decide(0, 0, null, 3));
     }
 
     static void hscanFallbackDecodesCanCodes() {
@@ -114,12 +123,68 @@ public final class GearVoiceHostTest {
         eq('D', r.decide(null, null, null, 5, true));
     }
 
+    /**
+     * Exact reproduction of the real Palisade LX2PE log (16:42:59 -> 16:43:29):
+     * P -> R -> N -> D -> N -> D -> R -> P while PgsService.isReverseStatus stays 1 the entire time
+     * due to Rear View Keep-On, and MicomAudioService onReverseStatus reports true physical R.
+     */
+    static void palisadeRearViewKeepOnFullCycle() {
+        GearReader r = new GearReader();
+        GearAnnouncer a = base('P');
+        // P -> R (realRev=1, pgsRev=1, ns=0)
+        eq('R', r.decide(0, 1, 1, 0, 0, true));
+        eq(0, a.feed('R', 1000));
+        eq('R', a.feed('R', 1600));
+        // R -> N (realRev=0, pgsRev STILL 1!, ns=1)
+        eq('N', r.decide(0, 0, 1, 1, 0, true));
+        eq(0, a.feed('N', 3000));
+        eq('N', a.feed('N', 3600));
+        // N -> D (realRev=0, pgsRev STILL 1!, ns=0)
+        eq('D', r.decide(0, 0, 1, 0, 0, true));
+        eq(0, a.feed('D', 5000));
+        eq('D', a.feed('D', 5600));
+        // D -> N -> D -> R (realRev=1 again while pgsRev NEVER left 1!)
+        eq('N', r.decide(0, 0, 1, 1, 0, true));
+        eq('D', r.decide(0, 0, 1, 0, 0, true));
+        eq('R', r.decide(0, 1, 1, 0, 0, true));
+        eq(0, a.feed('R', 8000));
+        eq('R', a.feed('R', 8600));
+        // R -> P (ps=1, realRev=0, pgsRev=0)
+        eq('P', r.decide(1, 0, 0, 0, 0, true));
+        eq(0, a.feed('P', 10000));
+        eq('P', a.feed('P', 10600));
+    }
+
+    /**
+     * Fallback guard when realRev is unavailable (null) and only PgsService.isReverseStatus exists:
+     * entering N (ns=1) suppresses sticky pgsRev=1 so subsequent N and D still announce cleanly.
+     */
+    static void pgsFallbackSuppressedWhenNSeen() {
+        GearReader r = new GearReader();
+        eq('P', r.decide(1, null, 0, 0, 0, true));
+        eq('R', r.decide(0, null, 1, 0, 0, true));
+        // Shift R -> N while pgsRev remains stuck at 1
+        eq('N', r.decide(0, null, 1, 1, 0, true));
+        // Shift N -> D while pgsRev is still stuck at 1 -> MUST be D, not R!
+        eq('D', r.decide(0, null, 1, 0, 0, true));
+        // Shift to P -> clears latch; later new R entry works again
+        eq('P', r.decide(1, null, 0, 0, 0, true));
+        eq('R', r.decide(0, null, 1, 0, 0, true));
+    }
+
+    static void reverseLogTailParsing() {
+        eqObj(Boolean.TRUE, ReverseLogTail.parseLine("D/MicomAudioService(  581): onReverseStatus : true"));
+        eqObj(Boolean.FALSE, ReverseLogTail.parseLine("D/MicomAudioService(  581): onReverseStatus : false"));
+        eqObj(null, ReverseLogTail.parseLine("D/PgsService(  581): onReverseStatus() isReverseStatus : true"));
+        eqObj(null, ReverseLogTail.parseLine("D/SystemService(  581): onReverseStatus before :com.hkmc.micom.MicomAudioService$12@41ddbc10"));
+    }
+
     static void attenuationNeverAmplifies() {
         eqFloat(0.0f, VoicePrefs.attenuationGain(-50));
         eqFloat(0.0f, VoicePrefs.attenuationGain(0));
         eqFloat(0.5f, VoicePrefs.attenuationGain(50));
         eqFloat(1.0f, VoicePrefs.attenuationGain(100));
-        eqFloat(1.0f, VoicePrefs.attenuationGain(300)); // strictly clamped to 1.0f
+        eqFloat(1.0f, VoicePrefs.attenuationGain(300));
     }
 
     static void packAndGearValidation() {
@@ -142,6 +207,13 @@ public final class GearVoiceHostTest {
 
     private static void eq(int want, int got) {
         if (want != got) throw new AssertionError("want " + want + " got " + got);
+        passed++;
+    }
+
+    private static void eqObj(Object want, Object got) {
+        if (want == null ? got != null : !want.equals(got)) {
+            throw new AssertionError("want " + want + " got " + got);
+        }
         passed++;
     }
 
