@@ -3,538 +3,454 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>기어 음성 안내 (GearVoice v0.3.0) — 1920×720 설정 화면 미리보기</title>
+<title>GearVoice v0.4.0 — Gen5W 1920×720 Preview (8 Packs · KR/EN · Digilog-ELM)</title>
 <style>
   :root {
-    --bg: #0c121e;
+    --bg-outer: #070a10;
+    --bg-screen: #0c121e;
     --panel: #151e2e;
     --card-inner: #1b273b;
+    --card-selected: #182a46;
     --border: #2b3b54;
-    --accent: #2fd3c4;
-    --accent-fill: #144246;
+    --accent: #38bdf8;
+    --accent-fill: #163a59;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --green: #22c55e;
     --green-fill: #14532d;
     --red: #ef4444;
     --red-fill: #5b1b1f;
-    --amber: #fbbf24;
-    --gear-d: #38bdf8;
-    --gear-r: #f87171;
-    --gear-n: #fbbf24;
-    --gear-p: #34d399;
+    --sig: #93c5fd;
+    --sig-fill: #142744;
   }
-  * { box-sizing: border-box; user-select: none; }
+  * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
   body {
-    margin: 0;
-    min-height: 100vh;
-    background: #060910;
+    background: var(--bg-outer);
     color: var(--text);
-    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    gap: 16px;
+    padding: 16px;
+    gap: 14px;
   }
-  .frame-meta {
+  .stage-wrap { width: 100%; max-width: 1440px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .bezel {
     width: 100%;
-    max-width: 1280px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .frame-meta strong { color: var(--accent); }
-
-  /* 1920x720 (8:3) Gen5W screen container scaled cleanly */
-  .screen-shell {
-    width: 100%;
-    max-width: 1280px;
     aspect-ratio: 1920 / 720;
-    background: var(--bg);
-    border: 2px solid #223047;
-    border-radius: 16px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
-    padding: 16px 20px;
+    background: #05070b;
+    border-radius: 18px;
+    padding: 6px;
+    border: 2px solid #222c40;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+    overflow: hidden;
+  }
+  .screen-scaler { width: 100%; height: 100%; position: relative; overflow: hidden; border-radius: 12px; background: var(--bg-screen); }
+  .screen {
+    width: 1920px;
+    height: 720px;
+    transform-origin: top left;
+    background: var(--bg-screen);
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    overflow: hidden;
+    padding: 18px 27px;
+    gap: 15px;
   }
 
   /* Header */
-  .header {
+  .topbar {
+    height: 84px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 0 24px;
+    gap: 14px;
     flex-shrink: 0;
   }
-  .title-row { display: flex; align-items: center; gap: 10px; }
-  .title-row h1 { margin: 0; font-size: 20px; font-weight: 800; color: var(--text); }
+  .title-box { flex: 1; min-width: 0; }
+  .title-row { display: flex; align-items: center; gap: 12px; }
+  .app-title { font-size: 28px; font-weight: 800; }
   .ver-badge {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--accent);
-    background: var(--accent-fill);
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    padding: 2px 8px;
+    font-size: 16px; font-weight: 800; color: var(--accent);
+    background: var(--accent-fill); border: 1.5px solid var(--accent);
+    padding: 3px 11px; border-radius: 9px;
   }
-  .subtitle { margin-top: 2px; font-size: 12px; color: var(--muted); }
-  .header-actions { display: flex; gap: 10px; }
-
-  button {
-    font-family: inherit;
-    cursor: pointer;
-    border-radius: 10px;
-    font-weight: 700;
-    color: var(--text);
-    transition: transform 0.06s ease, filter 0.12s ease, opacity 0.15s ease;
+  .header-sub { font-size: 17px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill {
+    font-size: 20px; font-weight: 800; padding: 9px 18px; border-radius: 12px;
+    background: var(--card-inner); border: 1.5px solid var(--border); color: var(--accent);
   }
-  button:active { transform: scale(0.97); }
+  .pill.conn { font-size: 17px; color: var(--green); }
   .btn-master {
-    width: 148px;
-    height: 40px;
-    font-size: 14px;
-    border: 1px solid var(--green);
-    background: var(--green-fill);
+    width: 198px; height: 60px; border-radius: 12px; font-size: 19px; font-weight: 800;
+    color: var(--text); cursor: pointer; background: var(--green-fill); border: 1.5px solid var(--green);
   }
-  .btn-master.off {
-    border-color: var(--red);
-    background: var(--red-fill);
-  }
+  .btn-master.off { background: var(--red-fill); border-color: var(--red); }
   .btn-close {
-    width: 78px;
-    height: 40px;
-    font-size: 14px;
-    border: 1px solid var(--border);
-    background: var(--card-inner);
+    width: 110px; height: 60px; border-radius: 12px; font-size: 19px; font-weight: 800;
+    color: var(--text); cursor: pointer; background: var(--card-inner); border: 1.5px solid var(--border);
+  }
+  .signature {
+    font-size: 18px; font-weight: 800; color: var(--sig);
+    background: var(--sig-fill); border: 1.5px solid var(--sig);
+    padding: 9px 15px; border-radius: 12px; letter-spacing: 0.6px;
   }
 
-  /* Main 2-column body */
-  .body {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 37fr 63fr;
-    gap: 12px;
-    min-height: 0;
+  /* Body */
+  .body { flex: 1; min-height: 0; display: flex; gap: 18px; }
+  .body.disabled { opacity: 0.45; }
+  .left-col { width: 37%; display: flex; flex-direction: column; gap: 12px; }
+  .gear-card {
+    flex: 1; background: var(--panel); border: 2px solid var(--border); border-radius: 18px;
+    padding: 0 18px; display: flex; align-items: center; gap: 14px; cursor: pointer;
   }
-
-  .left-col {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-  }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 13px 16px;
-    display: flex;
-    flex-direction: column;
-  }
-  .status-card { flex: 1; justify-content: space-between; min-height: 0; }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .card-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-  .conn-badge {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--green);
-    background: var(--card-inner);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 2px 8px;
-  }
-  .gear-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    margin: 4px 0;
-  }
-  .gear-big {
-    font-size: 72px;
-    line-height: 1;
-    font-weight: 800;
-    color: var(--gear-p);
-  }
-  .gear-name { font-size: 17px; font-weight: 700; margin-top: 4px; }
-  .gear-source { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .status-chip {
-    background: var(--card-inner);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 10px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--accent);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Volume Card */
-  .vol-card { gap: 7px; }
-  .vol-value { font-size: 14px; font-weight: 800; color: var(--accent); }
-  input[type="range"] {
-    width: 100%;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-  .vol-presets {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .vol-presets button {
-    height: 30px;
-    font-size: 12px;
-    background: var(--card-inner);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-  }
-  .vol-note { font-size: 11px; color: var(--muted); }
-
-  /* Right Column: Gear Rows */
-  .right-card {
-    height: 100%;
-    gap: 10px;
-    min-height: 0;
-  }
-  .right-title { font-size: 15px; font-weight: 800; color: var(--text); }
-  .right-hint { font-size: 12px; color: var(--accent); }
-  .gear-list {
-    flex: 1;
-    display: grid;
-    grid-template-rows: repeat(4, 1fr);
-    gap: 8px;
-    min-height: 0;
-  }
-  .gear-row {
-    background: var(--card-inner);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 12px;
-    display: grid;
-    grid-template-columns: 46px 76px 72px repeat(3, 1fr);
-    align-items: center;
-    gap: 10px;
-  }
+  .gear-card.selected { background: var(--card-selected); border-color: var(--accent); }
   .gear-badge {
-    width: 46px;
-    height: 46px;
-    border-radius: 10px;
-    background: var(--bg);
-    border: 1.5px solid currentColor;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    font-weight: 800;
+    width: 72px; height: 72px; border-radius: 15px; background: var(--bg-screen);
+    display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; flex-shrink: 0;
   }
-  .gear-label { font-size: 15px; font-weight: 700; }
-  .gear-toggle {
-    height: 38px;
-    font-size: 13px;
-    border: 1px solid var(--green);
-    background: var(--green-fill);
+  .gear-info { flex: 1; min-width: 0; }
+  .g-name { font-size: 22px; font-weight: 800; }
+  .g-pack { font-size: 18px; color: var(--sig); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-play {
+    width: 108px; height: 57px; border-radius: 12px; background: var(--card-inner);
+    border: 1.5px solid var(--border); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer;
   }
-  .gear-toggle.off {
-    border-color: var(--border);
-    background: var(--bg);
-    color: var(--muted);
+  .btn-play:hover { border-color: var(--accent); }
+  .btn-tog {
+    width: 90px; height: 57px; border-radius: 12px; background: var(--green-fill);
+    border: 1.5px solid var(--green); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer;
   }
-  .pack-btn {
-    height: 42px;
-    font-size: 14px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--muted);
-  }
-  .pack-btn.selected {
-    background: var(--accent-fill);
-    border-color: var(--accent);
-    color: var(--text);
-  }
-  .gear-row.disabled .pack-btn { opacity: 0.45; }
+  .btn-tog.off { background: var(--bg-screen); border-color: var(--border); color: var(--muted); }
 
-  /* Bottom interactive simulator panel (outside head-unit bezel) */
+  .right-col { flex: 1; display: flex; flex-direction: column; gap: 15px; }
+  .pack-panel {
+    flex: 1; background: var(--panel); border: 1.5px solid var(--border); border-radius: 18px;
+    padding: 18px 21px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .pack-head { display: flex; align-items: center; justify-content: space-between; }
+  .edit-title { font-size: 24px; font-weight: 800; }
+  .btn-apply {
+    height: 50px; padding: 0 20px; border-radius: 12px; background: var(--accent-fill);
+    border: 1.5px solid var(--accent); color: var(--text); font-size: 18px; font-weight: 800; cursor: pointer;
+  }
+  .pack-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 12px; }
+  .pack-btn {
+    border-radius: 15px; background: var(--card-inner); border: 2px solid var(--border);
+    color: var(--muted); font-size: 20px; font-weight: 800; line-height: 1.3;
+    cursor: pointer; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .pack-btn:hover { border-color: #4b658c; color: var(--text); }
+  .pack-btn.selected { background: var(--accent-fill); border-color: var(--accent); color: var(--text); }
+
+  .vol-panel {
+    height: 156px; background: var(--panel); border: 1.5px solid var(--border); border-radius: 18px;
+    padding: 15px 21px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .vol-top { display: flex; align-items: center; gap: 12px; }
+  .vol-title { flex: 1; font-size: 20px; font-weight: 800; }
+  .vol-val { font-size: 21px; font-weight: 800; color: var(--accent); margin-right: 8px; }
+  .vol-preset {
+    width: 81px; height: 42px; border-radius: 9px; background: var(--card-inner);
+    border: 1.5px solid var(--border); color: var(--text); font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  input[type="range"].vol-slider { width: 100%; height: 14px; accent-color: var(--accent); cursor: pointer; }
+  .vol-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .status-line { flex: 1; font-size: 17px; color: var(--accent); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vol-note { font-size: 16px; color: var(--muted); white-space: nowrap; }
+
+  /* Simulator Bar */
   .sim-bar {
-    width: 100%;
-    max-width: 1280px;
-    background: #101726;
-    border: 1px solid #26344d;
-    border-radius: 12px;
-    padding: 12px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
+    width: 100%; background: #101726; border: 1px solid #26344f; border-radius: 14px;
+    padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px;
   }
-  .sim-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .sim-title { font-size: 13px; font-weight: 700; color: var(--accent); }
-  .sim-desc { font-size: 12px; color: var(--muted); }
-  .sim-btns { display: flex; gap: 8px; }
+  .sim-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sim-title { font-weight: 800; color: #93c5fd; }
+  .lang-pill { display: inline-flex; background: #0b1120; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  .lang-opt { border: none; background: transparent; color: #94a3b8; padding: 6px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .lang-opt.active { background: #2563eb; color: #fff; }
   .sim-btn {
-    padding: 8px 16px;
-    font-size: 13px;
-    background: #1b273b;
-    border: 1px solid #354969;
+    background: #1c283f; border: 1px solid #354769; color: #e2e8f0;
+    padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
   }
-  .sim-btn.active {
-    border-color: var(--accent);
-    background: var(--accent-fill);
-  }
-  .sim-log {
-    font-family: Consolas, monospace;
-    font-size: 12px;
-    color: #cbd5e1;
-  }
+  .sim-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
 </style>
 </head>
 <body>
-  <div class="frame-meta">
-    <span><strong>Gen5W (1920×720)</strong> 설정 화면 인터랙티브 미리보기 — 실제 정규화(-12 LUFS) 음원 미리듣기 지원</span>
-    <span>프로젝트: <code>gear-voice v0.3.0</code> (HMG-API + 루트 데몬)</span>
-  </div>
-
-  <div class="screen-shell">
-    <!-- Top Header -->
-    <div class="header">
-      <div>
-        <div class="title-row">
-          <h1>기어 음성 안내</h1>
-          <span class="ver-badge">v0.3.0</span>
-        </div>
-        <div class="subtitle">기어별 음성 1·2·3 개별 선택 · 누르면 바로 미리듣기 · 차량 볼륨 미변경</div>
-      </div>
-      <div class="header-actions">
-        <button id="btnMaster" class="btn-master">전체 안내 ON</button>
-        <button id="btnClose" class="btn-close">닫기</button>
-      </div>
-    </div>
-
-    <!-- Main 2-Column Body -->
-    <div class="body">
-      <div class="left-col">
-        <!-- Live Gear Status -->
-        <div class="card status-card">
-          <div class="card-top">
-            <span class="card-label">현재 감지된 기어</span>
-            <span class="conn-badge">데몬 연결됨</span>
+<div class="stage-wrap">
+  <div class="bezel">
+    <div class="screen-scaler" id="scaler">
+      <div class="screen" id="screen">
+        <div class="topbar">
+          <div class="title-box">
+            <div class="title-row">
+              <div class="app-title" id="appTitle">기어 음성 안내</div>
+              <span class="ver-badge">v0.4.0</span>
+            </div>
+            <div class="header-sub" id="headerSub"></div>
           </div>
-          <div class="gear-center">
-            <div id="gearBig" class="gear-big">P</div>
-            <div id="gearName" class="gear-name">파킹 (P)</div>
-            <div class="gear-source">신호: P:system · R:pgs · N/D:hscan</div>
-          </div>
-          <div id="statusChip" class="status-chip">최종 기어 0.6초 유지 시 1회 안내</div>
+          <div class="pill" id="liveGearPill">현재 기어 : P (파킹)</div>
+          <div class="pill conn" id="connPill">데몬 연결됨 · real_rev+vrN</div>
+          <button class="btn-master" id="btnMaster">전체 안내 ON</button>
+          <button class="btn-close" id="btnClose">닫기</button>
+          <div class="signature">Digilog-ELM</div>
         </div>
 
-        <!-- Attenuation-only Volume -->
-        <div class="card vol-card">
-          <div class="card-top">
-            <span class="card-label">앱 음성 크기 (줄이기 전용)</span>
-            <span id="volValue" class="vol-value">100% (원본)</span>
-          </div>
-          <input id="volSlider" type="range" min="0" max="100" value="100" />
-          <div class="vol-presets">
-            <button data-vol="50">50%</button>
-            <button data-vol="75">75%</button>
-            <button data-vol="100">100% (원본)</button>
-          </div>
-          <div class="vol-note">※ 차량 시스템·내비·알림 볼륨은 절대 변경하지 않습니다.</div>
-        </div>
-      </div>
+        <div class="body" id="bodyWrap">
+          <div class="left-col" id="gearCol"></div>
+          <div class="right-col">
+            <div class="pack-panel">
+              <div class="pack-head">
+                <div class="edit-title" id="editTitle"></div>
+                <button class="btn-apply" id="btnApplyAll"></button>
+              </div>
+              <div class="pack-grid" id="packGrid"></div>
+            </div>
 
-      <!-- Right Column: Per-gear settings -->
-      <div class="card right-card">
-        <div class="card-top">
-          <span class="right-title">기어별 음성팩 설정</span>
-          <span class="right-hint">음성 버튼을 누르면 저장 + 즉시 미리듣기</span>
+            <div class="vol-panel">
+              <div class="vol-top">
+                <div class="vol-title" id="volTitle"></div>
+                <div class="vol-val" id="volVal">100% (원본)</div>
+                <button class="vol-preset" data-pct="50">50%</button>
+                <button class="vol-preset" data-pct="75">75%</button>
+                <button class="vol-preset" data-pct="100">100%</button>
+              </div>
+              <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="100" />
+              <div class="vol-foot">
+                <div class="status-line" id="statusLine"></div>
+                <div class="vol-note" id="volNote"></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="gearList" class="gear-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- Interactive Gear Dial Simulator (for testing 0.6s debounce in browser) -->
   <div class="sim-bar">
-    <div class="sim-left">
-      <span class="sim-title">실차 다이얼 시뮬레이터 (0.6초 디바운스 테스트)</span>
-      <span class="sim-desc">P → R → N → D를 빠르게 눌러 보세요. 중간 기어는 말하지 않고 0.6초 유지된 최종 기어만 1회 말합니다.</span>
+    <div class="sim-group">
+      <span class="sim-title">[v0.4.0 미리보기 시뮬레이터]</span>
+      <div class="lang-pill">
+        <button class="lang-opt active" id="btnKo">한국어 AVN (KR)</button>
+        <button class="lang-opt" id="btnEn">English AVN (EN)</button>
+      </div>
     </div>
-    <div class="sim-btns" id="simBtns">
-      <button class="sim-btn active" data-sim="p">P (파킹)</button>
-      <button class="sim-btn" data-sim="r">R (후진)</button>
-      <button class="sim-btn" data-sim="n">N (중립)</button>
-      <button class="sim-btn" data-sim="d">D (드라이브)</button>
+    <div class="sim-group">
+      <span>실차 기어 변속 테스트 (0.6초 디바운스):</span>
+      <button class="sim-btn active" data-sim="p">P</button>
+      <button class="sim-btn" data-sim="r">R</button>
+      <button class="sim-btn" data-sim="n">N</button>
+      <button class="sim-btn" data-sim="d">D</button>
     </div>
-    <div id="simLog" class="sim-log">기준 기어: P (부팅 직후 무음)</div>
   </div>
+</div>
 
 <script>
 const GEARS = [
-  { key: 'd', code: 'D', name: '드라이브', color: 'var(--gear-d)' },
-  { key: 'r', code: 'R', name: '후진',     color: 'var(--gear-r)' },
-  { key: 'n', code: 'N', name: '중립',     color: 'var(--gear-n)' },
-  { key: 'p', code: 'P', name: '파킹',     color: 'var(--gear-p)' }
+  { key: 'd', code: 'D', color: '#4ade80' },
+  { key: 'r', code: 'R', color: '#f87171' },
+  { key: 'n', code: 'N', color: '#fde047' },
+  { key: 'p', code: 'P', color: '#60a5fa' },
 ];
+const PACKS = [
+  { num: 1, ko: 'Girl KO (child1)',     en: 'Girl KO (child1)' },
+  { num: 2, ko: 'Girl KO (child2)',     en: 'Girl KO (child2)' },
+  { num: 3, ko: 'Girl KO (사투리)',      en: 'Girl KO (Dialect)' },
+  { num: 4, ko: 'Male KO (standard)',   en: 'Male KO (standard)' },
+  { num: 5, ko: 'Female KO (standard)', en: 'Female KO (standard)' },
+  { num: 6, ko: 'Female ENG',           en: 'Female ENG' },
+  { num: 7, ko: 'Male ENG',             en: 'Male ENG' },
+  { num: 8, ko: 'Robotics',             en: 'Robotics' },
+];
+const I18N = {
+  ko: {
+    title: '기어 음성 안내',
+    sub: '8개 음성팩 기어별 개별 선택 · 차량 시스템 볼륨 미변경',
+    masterOn: '전체 안내 ON', masterOff: '전체 안내 OFF', close: '닫기',
+    play: '▶ 듣기', on: '켜짐', off: '꺼짐',
+    gearNames: { d: '드라이브', r: '후진', n: '중립', p: '파킹' },
+    editHeader: (c, n) => `${c} (${n}) 음성팩 선택`,
+    applyAll: 'P·R·N·D 전체 적용',
+    appliedAll: (l) => `전체 기어(P·R·N·D)에 '${l}' 적용됨`,
+    previewing: (c, n, l) => `▶ ${c} (${n}) · ${l} 미리듣기`,
+    defaultStatus: '기어 카드 클릭=선택 · ▶ 듣기=미리듣기 · 최종 기어 0.6초 유지 시 1회 안내',
+    volTitle: '앱 음성 크기 (감쇠 전용)',
+    volFull: '100% (원본)',
+    volNote: '※ 차량 시스템·알림·내비 볼륨은 절대 변경하지 않습니다.',
+    gearPrefix: '현재 기어',
+    conn: '데몬 연결됨 · real_rev+vrN',
+  },
+  en: {
+    title: 'GearVoice',
+    sub: '8 voice packs per gear · Never modifies car volume',
+    masterOn: 'Master ON', masterOff: 'Master OFF', close: 'Close',
+    play: '▶ Play', on: 'ON', off: 'OFF',
+    gearNames: { d: 'Drive', r: 'Reverse', n: 'Neutral', p: 'Park' },
+    editHeader: (c, n) => `Voice Pack for ${c} (${n})`,
+    applyAll: 'Apply to All Gears',
+    appliedAll: (l) => `Applied '${l}' to all gears (P·R·N·D)`,
+    previewing: (c, n, l) => `▶ Preview: ${c} (${n}) · ${l}`,
+    defaultStatus: 'Tap gear=Select · ▶ Play=Preview · Speaks once after 0.6s hold',
+    volTitle: 'App Volume (Attenuation Only)',
+    volFull: '100% (Full)',
+    volNote: '* Never modifies car system, notification, or navigation volumes.',
+    gearPrefix: 'Gear',
+    conn: 'Connected · real_rev+vrN',
+  }
+};
 
 const state = {
+  lang: 'ko',
   master: true,
+  editIdx: 0,
+  liveGear: 'p',
   volume: 100,
   enabled: { d: true, r: true, n: true, p: true },
-  pack:    { d: 1,    r: 1,    n: 1,    p: 1 },
-  rawGear: 'p',
-  confirmedGear: 'p'
+  pack: { d: 1, r: 1, n: 1, p: 1 },
+  statusText: '',
 };
 
-let currentAudio = null;
+let audio = null;
 let debounceTimer = null;
 
-function playClip(gear, pack, reasonText) {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-  }
-  const url = `audio/pack${pack}/${gear}.wav`;
-  const audio = new Audio(url);
-  audio.volume = Math.max(0, Math.min(1, state.volume / 100));
-  currentAudio = audio;
-  audio.play().catch(err => {
-    document.getElementById('statusChip').textContent = '재생 오류: ' + err.message;
+function L() { return I18N[state.lang]; }
+function pName(num) { const p = PACKS[num - 1]; return state.lang === 'ko' ? p.ko : p.en; }
+function pLabel(num) { return `${num}. ${pName(num)}`; }
+
+function play(packNum, gearKey) {
+  if (audio) { audio.pause(); audio.currentTime = 0; }
+  audio = new Audio(`audio/pack${packNum}/${gearKey}.wav`);
+  audio.volume = state.volume / 100;
+  audio.play().catch(() => {});
+}
+
+function resize() {
+  const sc = document.getElementById('scaler');
+  document.getElementById('screen').style.transform = `scale(${sc.clientWidth / 1920})`;
+}
+window.addEventListener('resize', resize);
+
+function render() {
+  const l = L();
+  document.getElementById('appTitle').textContent = l.title;
+  document.getElementById('headerSub').textContent = l.sub;
+  document.getElementById('connPill').textContent = l.conn;
+  const lg = GEARS.find(g => g.key === state.liveGear);
+  const lgPill = document.getElementById('liveGearPill');
+  lgPill.textContent = `${l.gearPrefix} : ${lg.code} (${l.gearNames[lg.key]})`;
+  lgPill.style.color = lg.color;
+
+  const bm = document.getElementById('btnMaster');
+  bm.textContent = state.master ? l.masterOn : l.masterOff;
+  bm.classList.toggle('off', !state.master);
+  document.getElementById('btnClose').textContent = l.close;
+  document.getElementById('bodyWrap').classList.toggle('disabled', !state.master);
+  document.getElementById('btnKo').classList.toggle('active', state.lang === 'ko');
+  document.getElementById('btnEn').classList.toggle('active', state.lang === 'en');
+
+  const col = document.getElementById('gearCol');
+  col.innerHTML = '';
+  GEARS.forEach((g, idx) => {
+    const card = document.createElement('div');
+    card.className = 'gear-card' + (state.editIdx === idx ? ' selected' : '');
+    const en = state.enabled[g.key];
+    card.innerHTML = `
+      <div class="gear-badge" style="color:${g.color};border:1.5px solid ${g.color};">${g.code}</div>
+      <div class="gear-info">
+        <div class="g-name">${l.gearNames[g.key]} (${g.code})</div>
+        <div class="g-pack" style="opacity:${en ? 1 : 0.45};">${pLabel(state.pack[g.key])}</div>
+      </div>
+      <button class="btn-play" data-play="1">${l.play}</button>
+      <button class="btn-tog ${en ? '' : 'off'}" data-tog="1">${en ? l.on : l.off}</button>
+    `;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('[data-tog]')) {
+        state.enabled[g.key] = !state.enabled[g.key];
+        render();
+        return;
+      }
+      state.editIdx = idx;
+      if (e.target.closest('[data-play]')) {
+        const pn = state.pack[g.key];
+        state.statusText = l.previewing(g.code, l.gearNames[g.key], pLabel(pn));
+        play(pn, g.key);
+      }
+      render();
+    });
+    col.appendChild(card);
   });
-  if (reasonText) {
-    document.getElementById('statusChip').textContent = reasonText;
-  }
-}
 
-function renderGearRows() {
-  const list = document.getElementById('gearList');
-  list.innerHTML = '';
-  GEARS.forEach(g => {
-    const on = state.enabled[g.key];
-    const selPack = state.pack[g.key];
-    const row = document.createElement('div');
-    row.className = 'gear-row' + (on ? '' : ' disabled');
+  const eg = GEARS[state.editIdx];
+  document.getElementById('editTitle').textContent = l.editHeader(eg.code, l.gearNames[eg.key]);
+  document.getElementById('btnApplyAll').textContent = l.applyAll;
 
-    const badge = document.createElement('div');
-    badge.className = 'gear-badge';
-    badge.style.color = g.color;
-    badge.textContent = g.code;
-
-    const label = document.createElement('div');
-    label.className = 'gear-label';
-    label.textContent = g.name;
-
-    const tog = document.createElement('button');
-    tog.className = 'gear-toggle' + (on ? '' : ' off');
-    tog.textContent = on ? '켜짐' : '꺼짐';
-    tog.onclick = () => {
-      state.enabled[g.key] = !state.enabled[g.key];
-      renderGearRows();
-    };
-
-    row.append(badge, label, tog);
-
-    for (let p = 1; p <= 3; p++) {
-      const btn = document.createElement('button');
-      btn.className = 'pack-btn' + (selPack === p ? ' selected' : '');
-      btn.textContent = (selPack === p ? '▶ ' : '') + `음성 ${p}`;
-      btn.onclick = () => {
-        state.pack[g.key] = p;
-        renderGearRows();
-        playClip(g.key, p, `${g.code} (${g.name}) · 음성 ${p} 미리듣기 재생`);
-      };
-      row.appendChild(btn);
-    }
-    list.appendChild(row);
+  const grid = document.getElementById('packGrid');
+  grid.innerHTML = '';
+  const curPack = state.pack[eg.key];
+  PACKS.forEach(p => {
+    const btn = document.createElement('button');
+    const sel = curPack === p.num;
+    btn.className = 'pack-btn' + (sel ? ' selected' : '');
+    btn.innerHTML = `<div>${sel ? '▶ ' : ''}${p.num}.</div><div>${pName(p.num)}</div>`;
+    btn.addEventListener('click', () => {
+      state.pack[eg.key] = p.num;
+      state.statusText = l.previewing(eg.code, l.gearNames[eg.key], pLabel(p.num));
+      play(p.num, eg.key);
+      render();
+    });
+    grid.appendChild(btn);
   });
+
+  document.getElementById('volTitle').textContent = l.volTitle;
+  document.getElementById('volVal').textContent = state.volume === 100 ? l.volFull : `${state.volume}%`;
+  document.getElementById('volNote').textContent = l.volNote;
+  document.getElementById('statusLine').textContent = state.statusText || l.defaultStatus;
 }
 
-function renderMasterAndVol() {
-  const btn = document.getElementById('btnMaster');
-  btn.textContent = state.master ? '전체 안내 ON' : '전체 안내 OFF';
-  btn.className = 'btn-master' + (state.master ? '' : ' off');
-  document.getElementById('volSlider').value = state.volume;
-  document.getElementById('volValue').textContent =
-    state.volume === 100 ? '100% (원본)' : `${state.volume}%`;
-}
-
-function renderLiveGear(gearKey) {
-  const g = GEARS.find(x => x.key === gearKey);
-  const big = document.getElementById('gearBig');
-  const name = document.getElementById('gearName');
-  big.textContent = g.code;
-  big.style.color = g.color;
-  name.textContent = `${g.name} (${g.code})`;
-}
-
-document.getElementById('btnMaster').onclick = () => {
-  state.master = !state.master;
-  renderMasterAndVol();
-};
-document.getElementById('btnClose').onclick = () => {
-  document.getElementById('statusChip').textContent = '실차에서는 설정 화면이 닫히고 백그라운드에서 계속 동작합니다.';
-};
-document.getElementById('volSlider').oninput = (e) => {
+document.getElementById('btnMaster').addEventListener('click', () => { state.master = !state.master; render(); });
+document.getElementById('btnApplyAll').addEventListener('click', () => {
+  const pn = state.pack[GEARS[state.editIdx].key];
+  GEARS.forEach(g => state.pack[g.key] = pn);
+  state.statusText = L().appliedAll(pLabel(pn));
+  render();
+});
+document.getElementById('volSlider').addEventListener('input', (e) => {
   state.volume = Number(e.target.value);
-  renderMasterAndVol();
-};
-document.querySelectorAll('.vol-presets button').forEach(b => {
-  b.onclick = () => {
-    state.volume = Number(b.dataset.vol);
-    renderMasterAndVol();
-  };
+  if (audio) audio.volume = state.volume / 100;
+  render();
 });
+document.querySelectorAll('.vol-preset').forEach(b => b.addEventListener('click', () => {
+  state.volume = Number(b.dataset.pct);
+  document.getElementById('volSlider').value = state.volume;
+  if (audio) audio.volume = state.volume / 100;
+  render();
+}));
+document.getElementById('btnKo').addEventListener('click', () => { state.lang = 'ko'; state.statusText = ''; render(); });
+document.getElementById('btnEn').addEventListener('click', () => { state.lang = 'en'; state.statusText = ''; render(); });
 
-// Gear dial 0.6s debounce simulation
-document.querySelectorAll('#simBtns button').forEach(b => {
-  b.onclick = () => {
-    const target = b.dataset.sim;
-    document.querySelectorAll('#simBtns button').forEach(x => x.classList.toggle('active', x === b));
-    state.rawGear = target;
-    renderLiveGear(target);
+document.querySelectorAll('[data-sim]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.sim;
+  document.querySelectorAll('[data-sim]').forEach(x => x.classList.toggle('active', x === b));
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    if (state.liveGear === k) return;
+    state.liveGear = k;
+    const g = GEARS.find(x => x.key === k);
+    if (state.master && state.enabled[k]) {
+      const pn = state.pack[k];
+      state.statusText = L().previewing(g.code, L().gearNames[k], pLabel(pn));
+      play(pn, k);
+    }
+    render();
+  }, 600);
+}));
 
-    if (debounceTimer) clearTimeout(debounceTimer);
-    const g = GEARS.find(x => x.key === target);
-    document.getElementById('simLog').textContent = `감지: ${g.code} (0.6초 유지 대기 중...)`;
-
-    debounceTimer = setTimeout(() => {
-      if (target === state.confirmedGear) {
-        document.getElementById('simLog').textContent = `유지: ${g.code} (기존과 동일 → 반복 발화 안 함)`;
-        return;
-      }
-      state.confirmedGear = target;
-      const p = state.pack[target];
-      if (!state.master || !state.enabled[target]) {
-        document.getElementById('simLog').textContent = `확정: ${g.code} (알림 꺼짐 상태 → 무음)`;
-        return;
-      }
-      document.getElementById('simLog').textContent = `확정: ${g.code} → 음성 ${p} 1회 발화!`;
-      playClip(target, p, `기어 변경 감지: ${g.code} (${g.name}) · 음성 ${p}`);
-    }, 600);
-  };
-});
-
-renderMasterAndVol();
-renderGearRows();
-renderLiveGear('p');
+render();
+resize();
 </script>
 </body>
 </html>

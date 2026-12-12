@@ -1,11 +1,11 @@
 {
   "id": "gear-voice",
   "name": "GearVoice (기어 음성 안내)",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "hmgapi": ">=1.0.2",
   "authors": ["Digilog-ELM"],
   "license": "MIT",
-  "description": "Hyundai/Kia Gen5W: speaks the selected gear (P/R/N/D) with 3 selectable voice packs per gear on the head-unit mix channel without touching car volume.",
+  "description": "Hyundai/Kia/Genesis Gen5W: speaks the selected gear (P/R/N/D) with 8 selectable voice packs per gear and automatic Korean/English UI without touching car volume. By Digilog-ELM.",
   "system": {
     "android": "4.4.2"
   },

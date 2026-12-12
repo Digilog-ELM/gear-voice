@@ -6,7 +6,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $Root = Split-Path -Parent $PSScriptRoot
-$Version = "0.3.0"
+$Version = "0.4.0"
 $ModId = "gear-voice"
 $ModDisplayName = "GearVoice"
 
@@ -155,7 +155,8 @@ if (!(Test-Path $AppKeystore)) {
     ) "Generate dedicated APK keystore"
 }
 
-$AuthorKey = Join-Path $KeysDir "gear-voice-author.key"
+$SharedAuthorKey = Join-Path $NemesisRoot "_keys\digilog-elm-author.key"
+$AuthorKey = if (Test-Path $SharedAuthorKey) { $SharedAuthorKey } else { Join-Path $KeysDir "gear-voice-author.key" }
 if (!(Test-Path $AuthorKey)) {
     Invoke-Checked $Java @(
         "-cp", $EngineClasses,
@@ -191,8 +192,8 @@ Invoke-Checked $Java @(
     $SvcInputJar
 ) "Dex GearVoiceDaemon -> svc/gear-voice-svc.jar"
 
-# Verify all 3 packs x 4 gears (12 normalized PCM clips)
-foreach ($p in @("pack1", "pack2", "pack3")) {
+# Verify all 8 packs x 4 gears (32 normalized PCM clips)
+foreach ($p in @("pack1", "pack2", "pack3", "pack4", "pack5", "pack6", "pack7", "pack8")) {
     foreach ($g in @("p", "r", "n", "d")) {
         $clip = Join-Path $Root "app\assets\voice\$p\$g.pcm"
         if (!(Test-Path $clip) -or (Get-Item $clip).Length -lt 2000) {
@@ -289,8 +290,8 @@ $Descriptor = $TemplateIn.
     Replace("@PACKAGE_ID@", $NemesisPkgId).
     Replace("@NAME@", $ModDisplayName).
     Replace("@PACKAGE_VERSION@", $Version).
-    Replace("@SHORT_DESC@", "Gen5W gear voice announcer (3 voice packs)").
-    Replace("@DETAILED_DESC@", "Speaks the selected gear (P/R/N/D) with 3 selectable voice packs per gear on Hyundai/Kia Gen5W head units. Never changes any car volume.").
+    Replace("@SHORT_DESC@", "Gen5W gear voice announcer (8 voice packs, KR/EN) by Digilog-ELM").
+    Replace("@DETAILED_DESC@", "Speaks the selected gear (P/R/N/D) with 8 selectable voice packs per gear and automatic Korean/English UI on Hyundai/Kia/Genesis Gen5W head units. Never changes any car volume. By Digilog-ELM.").
     Replace("@OS@", "any").
     Replace("@DEPENDS@", "hmgapi@>=1.0,!hmgapi.mq4-gear-voice")
 Write-Utf8Lf (Join-Path $NemesisStage "NEMESIS.data") $Descriptor
@@ -323,7 +324,7 @@ $ReadmeIn = [System.IO.File]::ReadAllText((Join-Path $HmgApiRef "install\nemesis
 $ReadmeOut = $ReadmeIn.
     Replace("@NAME@", $ModDisplayName).
     Replace("@VERSION@", $Version).
-    Replace("@PACKAGE_ID@", $NemesisPkgId)
+    Replace("@PACKAGE_ID@", $NemesisPkgId) + "`nAuthor: Digilog-ELM`n"
 Write-Utf8Lf (Join-Path $NemesisStickStage "README.txt") $ReadmeOut
 
 $NemesisZip = Join-Path $DistDir "$ModId-$Version-nemesis.zip"

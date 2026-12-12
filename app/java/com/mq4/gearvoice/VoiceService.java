@@ -21,8 +21,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Plays normalized prerecorded PCM voice clips (assets/voice/pack{1,2,3}/{p,r,n,d}.pcm, 22,050 Hz mono s16le)
- * over the Micom mix channel (v0.3.0):
+ * Plays normalized prerecorded PCM voice clips (assets/voice/pack{1..8}/{p,r,n,d}.pcm, 22,050 Hz mono s16le)
+ * over the Micom mix channel (v0.4.0):
  *  - Runs as a foreground service so KitKat LMK does not silently kill it in the background.
  *  - Receives live STATE and SAY lines from the root daemon over abstract socket @mq4-gear-voice.
  *  - Never touches any Android or head-unit volume; app slider only attenuates gain in [0.0f, 1.0f].
@@ -58,7 +58,7 @@ public final class VoiceService extends Service {
     private volatile boolean daemonConnected = false;
     private volatile char rawGear = '?';
     private volatile char confirmedGear = '?';
-    private volatile String signalSource = "데몬 연결 대기 중";
+    private volatile String signalSource = "";
     private volatile String lastMixStatus = "";
     private volatile StateListener stateListener;
 
@@ -77,9 +77,10 @@ public final class VoiceService extends Service {
         prefs = new VoicePrefs(this);
         mix = new MicomMix(this);
         try {
+            boolean ko = UiLang.isKorean();
             Notification n = new Notification.Builder(this)
-                    .setContentTitle("기어 음성 안내")
-                    .setContentText("기어 변경 감지 대기 중")
+                    .setContentTitle(UiLang.appTitle(ko))
+                    .setContentText(UiLang.notifText(ko))
                     .setSmallIcon(R.drawable.ic_gear_voice)
                     .build();
             startForeground(NOTIF_ID, n);

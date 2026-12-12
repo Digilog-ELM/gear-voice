@@ -22,6 +22,7 @@ public final class GearVoiceHostTest {
         reverseLogTailParsing();
         attenuationNeverAmplifies();
         packAndGearValidation();
+        localeDetectionAndDefaultPacks();
         System.out.println("GearVoiceHostTest: " + passed + " passed");
     }
 
@@ -188,14 +189,34 @@ public final class GearVoiceHostTest {
     }
 
     static void packAndGearValidation() {
+        eq(8, VoicePrefs.PACK_COUNT);
         eq(1, VoicePrefs.clampPack(0));
         eq(1, VoicePrefs.clampPack(1));
-        eq(2, VoicePrefs.clampPack(2));
-        eq(3, VoicePrefs.clampPack(3));
-        eq(3, VoicePrefs.clampPack(9));
+        eq(4, VoicePrefs.clampPack(4));
+        eq(8, VoicePrefs.clampPack(8));
+        eq(8, VoicePrefs.clampPack(99));
         eq('d', VoicePrefs.normalizeGear('D'));
         eq('r', VoicePrefs.normalizeGear('r'));
         eq(0, VoicePrefs.normalizeGear('X'));
+    }
+
+    static void localeDetectionAndDefaultPacks() {
+        // persist.sys.language takes precedence over Locale
+        eqObj(Boolean.TRUE, com.mq4.gearvoice.UiLang.isKoreanCode("ko", "en"));
+        eqObj(Boolean.TRUE, com.mq4.gearvoice.UiLang.isKoreanCode("ko_KR", "en_US"));
+        eqObj(Boolean.FALSE, com.mq4.gearvoice.UiLang.isKoreanCode("en", "ko"));
+        eqObj(Boolean.FALSE, com.mq4.gearvoice.UiLang.isKoreanCode("en_US", "ko_KR"));
+        // Fallback to Locale when system property is empty
+        eqObj(Boolean.TRUE, com.mq4.gearvoice.UiLang.isKoreanCode("", "ko"));
+        eqObj(Boolean.FALSE, com.mq4.gearvoice.UiLang.isKoreanCode("", "en"));
+        eqObj(Boolean.FALSE, com.mq4.gearvoice.UiLang.isKoreanCode(null, null));
+        // Initial default voice pack per language (1=Girl KO, 6=Female ENG)
+        eq(1, VoicePrefs.getDefaultPack(true));
+        eq(6, VoicePrefs.getDefaultPack(false));
+        // Pack 3 localized name check
+        eqObj("Girl KO (사투리)", com.mq4.gearvoice.UiLang.packName(3, true));
+        eqObj("Girl KO (Dialect)", com.mq4.gearvoice.UiLang.packName(3, false));
+        eqObj("Robotics", com.mq4.gearvoice.UiLang.packName(8, false));
     }
 
     private static GearAnnouncer base(char g) {
